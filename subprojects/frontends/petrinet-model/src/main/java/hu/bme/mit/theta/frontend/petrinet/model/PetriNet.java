@@ -16,7 +16,18 @@
 package hu.bme.mit.theta.frontend.petrinet.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import hu.bme.mit.theta.common.visualization.EdgeAttributes;
+import hu.bme.mit.theta.common.visualization.Graph;
+import hu.bme.mit.theta.common.visualization.NodeAttributes;
+import hu.bme.mit.theta.common.visualization.Shape;
 
 public final class PetriNet extends Identified {
     private String name;
@@ -64,5 +75,160 @@ public final class PetriNet extends Identified {
                 + " transitions, "
                 + (ptArcs.size() + tpArcs.size())
                 + " arcs)";
+    }
+
+    public Graph toGraph() {
+        final Graph res = new Graph("petriNet", "petriNet");
+        this.getPlaces().forEach(p -> {
+            final NodeAttributes nAttributes = NodeAttributes.builder()
+                .label(p.getId())
+                .build();
+            res.addNode(p.getId(), nAttributes);
+        });
+        this.getTransitions().forEach(t -> {
+            final NodeAttributes nAttributes = NodeAttributes.builder()
+                .label(t.getId())
+                .shape(Shape.RECTANGLE)
+                .build();
+            res.addNode(t.getId(), nAttributes);
+        });
+        this.getPtArcs().forEach(arc -> {
+            res.addEdge(
+                arc.getSource().getId(),
+                arc.getTarget().getId(),
+                EdgeAttributes.builder().build()
+            );
+        });
+        this.getTpArcs().forEach(arc -> {
+            res.addEdge(
+                arc.getSource().getId(),
+                arc.getTarget().getId(),
+                EdgeAttributes.builder().build()
+            );
+        });
+        return res;
+    }
+
+    private Set<OccurrenceTransition> predecessors(Set<OccurrencePlace> s) {
+        return s.stream()
+            .flatMap(p -> p.getPreds().stream())
+            .flatMap(t -> localConfig(t).stream())
+            .collect(Collectors.toSet());
+    }
+
+    private Set<OccurrenceTransition> localConfig(OccurrenceTransition t) {
+        Set<OccurrenceTransition> s = new HashSet<>(List.of(t));
+        while (
+            s.addAll(
+                s.stream()
+                    .flatMap(tr ->
+                        tr.getPreds().stream()
+                            .flatMap(p -> p.getPreds().stream())
+                    )
+                    .toList()
+            )
+        );
+        return s;
+    }
+
+    private void genTrans(
+        Set<OccurrencePlace> s,
+        PriorityQueue<OccurrenceTransition> q,
+        UnfoldedPetriNet res
+    ) {
+        if (
+            this.getTransitions().stream().noneMatch(t ->
+                t.getIncomingArcs().stream()
+                    .map(PTArc::getSource)
+                    .collect(Collectors.toSet())
+                    .containsAll(
+                        s.stream().map(OccurrencePlace::getPlace).toList()
+                    )
+            )
+        ) { // places are not subset of any transition's input
+            return;
+        }
+        Set<OccurrenceTransition> pr = predecessors(s);
+        if (
+            pr.stream().anyMatch(t1 ->
+                pr.stream().anyMatch(t2 ->
+                    t1 != t2 && !Collections.disjoint(
+                        t1.getPreds(),
+                        t2.getPreds()
+                    )
+                )
+            )
+        ) { // forward conflict between transitions (common input place)
+            return;
+        }
+
+        this.getTransitions().stream()
+            .filter(t ->
+                new HashSet<>(
+                    t.getIncomingArcs().stream().map(PTArc::getSource).toList()
+                ).equals(new HashSet<>(
+                    s.stream().map(OccurrencePlace::getPlace).toList()
+                ))
+            )
+            .forEach(t -> {
+                var newTrans = new OccurrenceTransition(t, s);
+                res.getTransitions().add(newTrans);
+                q.add(newTrans);
+            });
+        
+        int minIdx = s.stream()
+            .map(res.getPlaces()::indexOf)
+            .min(Integer::compareTo)
+            .orElseThrow();
+        IntStream
+            .range(0, res.getPlaces().size())
+            .filter(x -> x < minIdx)
+            .mapToObj(res.getPlaces()::get)
+            .filter(p ->
+                !s.stream()
+                    .map(OccurrencePlace::getPlace)
+                    .toList()
+                    .contains(p.getPlace())
+            )
+            .forEach(p -> {
+                Set<OccurrencePlace> newSet = new HashSet<>(s);
+                newSet.add(p);
+                genTrans(newSet, q, res);
+            });
+    }
+
+    private boolean isCutoffPoint(OccurrenceTransition t) {
+        return false;
+    }
+
+    public UnfoldedPetriNet unfold(int placeLimit) {
+        var res = new UnfoldedPetriNet();
+        var q = new PriorityQueue<OccurrenceTransition>((t1, t2) ->
+            localConfig(t1).size() - localConfig(t2).size()
+        );
+        
+        this.getPlaces().stream()
+            .filter(p -> p.getInitialMarking() > 0)
+            .forEach(p -> {
+                var newPlace = new OccurrencePlace(p, Set.of());
+                res.getPlaces().add(newPlace);
+                genTrans(Set.of(newPlace), q, res);
+            });
+        
+        while (!q.isEmpty()) {
+            OccurrenceTransition t = q.poll();
+            if (res.getPlaces().size() >= placeLimit || isCutoffPoint(t)) {
+                continue;
+            }
+            t.getTrans().getOutgoingArcs().stream()
+                .map(TPArc::getTarget)
+                .forEach(p -> {
+                    var newPlace = new OccurrencePlace(p, Set.of(t));
+                    res.getPlaces().add(newPlace);
+                    genTrans(Set.of(newPlace), q, res);
+                });
+        }
+
+        return res;
     }
 }
