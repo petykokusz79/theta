@@ -25,6 +25,12 @@ public final class TPArc extends Identified {
         super(id);
     }
 
+    public TPArc(final String id, final Transition source, final Place target) {
+        super(id);
+        this.source = source;
+        this.target = target;
+    }
+
     public long getWeight() {
         return weight;
     }

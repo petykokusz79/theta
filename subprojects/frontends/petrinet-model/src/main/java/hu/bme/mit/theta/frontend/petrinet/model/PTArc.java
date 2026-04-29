@@ -26,6 +26,12 @@ public final class PTArc extends Identified {
         super(id);
     }
 
+    public PTArc(final String id, final Place source, final Transition target) {
+        super(id);
+        this.source = source;
+        this.target = target;
+    }
+
     public boolean isInhibitor() {
         return isInhibitor;
     }

@@ -40,6 +40,20 @@ public final class PetriNet extends Identified {
     public PetriNet(final String id) {
         super(id);
     }
+    
+    public PetriNet(
+        final String id,
+        final List<Place> places,
+        final List<Transition> transitions,
+        final List<PTArc> ptArcs,
+        final List<TPArc> tpArcs
+    ) {
+        super(id);
+        this.places = places;
+        this.transitions = transitions;
+        this.ptArcs = ptArcs;
+        this.tpArcs = tpArcs;
+    }
 
     public String getName() {
         return name;
