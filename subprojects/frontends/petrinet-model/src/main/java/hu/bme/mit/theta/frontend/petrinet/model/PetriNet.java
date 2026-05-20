@@ -15,11 +15,13 @@
  */
 package hu.bme.mit.theta.frontend.petrinet.model;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.PriorityQueue;
+import java.util.Queue;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -145,6 +147,17 @@ public final class PetriNet extends Identified {
         return s;
     }
 
+    // private boolean isPath(OccurrencePlace older, OccurrencePlace newer) {
+    //     Queue<OccurrencePlace> waitList = new ArrayDeque<>(List.of(newer));
+    //     while (!waitList.isEmpty()) {
+            
+    //     }
+    // }
+
+    // private boolean isConflicting(OccurrencePlace older, OccurrencePlace newer) {
+
+    // }
+
     private void genTrans(
         Set<OccurrencePlace> s,
         PriorityQueue<OccurrenceTransition> q,
@@ -194,6 +207,9 @@ public final class PetriNet extends Identified {
             .map(res.getPlaces()::indexOf)
             .min(Integer::compareTo)
             .orElseThrow();
+        List<OccurrencePlace> notConcurrent = predecessors(s).stream()
+            .flatMap(t -> t.getPreds().stream())
+            .toList();
         IntStream
             .range(0, res.getPlaces().size())
             .filter(x -> x < minIdx)
@@ -204,6 +220,9 @@ public final class PetriNet extends Identified {
                     .toList()
                     .contains(p.getPlace())
             )
+            .filter(p -> !notConcurrent.contains(p))
+            // .filter(p -> s.stream().noneMatch(place -> isConflicting(p, place)))
+                // p is older than place
             .forEach(p -> {
                 Set<OccurrencePlace> newSet = new HashSet<>(s);
                 newSet.add(p);
