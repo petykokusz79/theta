@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import hu.bme.mit.theta.common.Tuple2;
 import org.junit.jupiter.api.Test;
 
 import hu.bme.mit.theta.common.visualization.Graph;
@@ -60,26 +61,33 @@ public class PetriNetTest {
             tp(n1, 5, 6), tp(n1, 6, 1), tp(n1, 6, 2)
         ));
 
-        PetriNet n2 = pn(3, 2);
-        n2.getPlaces().get(0).setInitialMarking(1);
-        n2.getPtArcs().addAll(List.of(
-            pt(n2, 1, 1), pt(n2, 2, 2), pt(n2, 3, 2)
-        ));
-        n2.getTpArcs().addAll(List.of(
-            tp(n2, 1, 2), tp(n2, 1, 3), tp(n2, 2, 1)
-        ));
+//        PetriNet n2 = pn(4, 5);
+//        n2.getPlaces().get(0).setInitialMarking(1);
+//        n2.getPtArcs().addAll(List.of(
+//            pt(n2, 1, 1), pt(n2, 1, 2), pt(n2, 2, 3), pt(n2, 3, 4), pt(n2, 4, 5)
+//        ));
+//        n2.getTpArcs().addAll(List.of(
+//            tp(n2, 1, 2), tp(n2, 2, 3), tp(n2, 3, 4), tp(n2, 4, 4), tp(n2, 5, 1)
+//        ));
+         PetriNet n2 = pn(3, 4);
+         n2.getPlaces().get(0).setInitialMarking(1);
+         n2.getPtArcs().addAll(List.of(
+             pt(n2, 1, 1), pt(n2, 1, 2), pt(n2, 2, 3), pt(n2, 3, 4)
+         ));
+         n2.getTpArcs().addAll(List.of(
+             tp(n2, 1, 2), tp(n2, 2, 3), tp(n2, 3, 3), tp(n2, 4, 1)
+         ));
 
-        List<Graph> graphs = List.of(
-            n1.toGraph(),
-            n1.unfold(20).toGraph(),
-            n2.toGraph(),
-            n2.unfold(6).toGraph()
+        List<Tuple2<Graph, String>> graphs = List.of(
+            Tuple2.of(n1.toGraph(), "n1"),
+            Tuple2.of(UnfoldingKt.unfold(n1, 20).toGraph(), "n1u"),
+            Tuple2.of(n2.toGraph(), "n2"),
+            Tuple2.of(UnfoldingKt.unfold(n2, 8).toGraph(), "n2u")
         );
-        List<String> postfixes = List.of("n1", "n1u", "n2", "n2u");
-        for (int i = 0; i < 4; i++) {
+        for (Tuple2<Graph, String> g : graphs) {
             GraphvizWriter.getInstance().writeFile(
-                graphs.get(i),
-                new File("out4839" + postfixes.get(i) + ".txt")
+                g.component1(),
+                new File("out4839" + g.component2() + ".txt")
             );
         }
     }
