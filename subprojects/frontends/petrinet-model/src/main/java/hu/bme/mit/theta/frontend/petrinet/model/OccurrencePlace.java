@@ -20,7 +20,7 @@ public class OccurrencePlace extends Identified {
         final Place place,
         final Set<OccurrenceTransition> preds
     ) {
-        super("p" + cnt++);
+        super(place.getId() + "_" + cnt++);
         this.place = place;
         this.preds = preds;
     }

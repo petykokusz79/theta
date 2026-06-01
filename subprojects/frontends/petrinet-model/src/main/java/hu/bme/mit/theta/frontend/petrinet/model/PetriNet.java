@@ -18,8 +18,10 @@ package hu.bme.mit.theta.frontend.petrinet.model;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
@@ -230,7 +232,46 @@ public final class PetriNet extends Identified {
             });
     }
 
-    private boolean isCutoffPoint(OccurrenceTransition t) {
+    private Set<Place> finalState(Set<OccurrenceTransition> c, UnfoldedPetriNet res) {
+        return new HashSet<>(res.getPlaces()
+            .stream()
+            .filter(p -> c.containsAll(p.getPreds()))
+            .filter(p -> !c.stream()
+                .flatMap(t -> t.getPreds().stream())
+                .toList()
+                .contains(p)
+            )
+            .map(OccurrencePlace::getPlace)
+            .toList()
+        );
+    }
+
+    private boolean isCutoffPoint(
+        OccurrenceTransition t,
+        UnfoldedPetriNet res,
+        Map<Set<Place>, List<OccurrenceTransition>> hashTable
+    ) {
+        Set<OccurrenceTransition> c = localConfig(t);
+        Set<Place> s = finalState(c, res);
+        s.addAll(
+            t.getTrans()
+                .getOutgoingArcs()
+                .stream()
+                .map(a -> a.getTarget())
+                .toList()
+        );
+        List<OccurrenceTransition> l = hashTable.get(s);
+        if (l == null) {
+            hashTable.put(s, new ArrayList<>(List.of(t)));
+            return false;
+        }
+        for (OccurrenceTransition t2 : l) {
+            Set<OccurrenceTransition> c2 = localConfig(t2);
+            if (c2.size() < c.size() && s.equals(finalState(c2, res))) {
+                return true;
+            }
+        }
+        l.add(t);
         return false;
     }
 
@@ -248,9 +289,16 @@ public final class PetriNet extends Identified {
                 genTrans(Set.of(newPlace), q, res);
             });
         
+        Map<Set<Place>, List<OccurrenceTransition>> hashTable = new HashMap<>();
         while (!q.isEmpty()) {
             OccurrenceTransition t = q.poll();
-            if (res.getPlaces().size() >= placeLimit || isCutoffPoint(t)) {
+            if (
+                /**/
+                res.getPlaces().size() >= placeLimit
+                /*/
+                isCutoffPoint(t, res, hashTable)
+                /**/
+            ) {
                 continue;
             }
             t.getTrans().getOutgoingArcs().stream()
