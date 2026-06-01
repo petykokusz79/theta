@@ -90,11 +90,16 @@ private fun finalState(
 private fun isCutoffPoint(
     t: OccurrenceTransition,
     res: UnfoldedPetriNet,
-    hashTable: MutableMap<Set<Place>, MutableList<OccurrenceTransition>>
+    hashTable: MutableMap<Set<Place>, MutableList<OccurrenceTransition>>,
+    initialState: Set<Place>
 ): Boolean {
     val c = localConfig(t)
-    val s = finalState(c, res).toMutableSet()
-    s.addAll(t.trans.outgoingArcs.map(TPArc::getTarget))
+    val s = finalState(c, res).let { fs ->
+        if (fs == initialState) {
+            return true
+        }
+        fs + t.trans.outgoingArcs.map(TPArc::getTarget)
+    }
     val l = hashTable[s]
     if (l == null) {
         hashTable[s] = mutableListOf(t)
@@ -115,21 +120,22 @@ fun PetriNet.unfold(placeLimit: Int): UnfoldedPetriNet {
     val q = PriorityQueue<OccurrenceTransition> { t1, t2 ->
         localConfig(t1).size - localConfig(t2).size
     }
+    val initialState = this.places.filter { it.initialMarking > 0 }
 
-    this.places
-        .filter { it.initialMarking > 0 }
-        .forEach { p ->
-            val newPlace = OccurrencePlace(p, setOf())
-            res.places.add(newPlace)
-            this.genTrans(setOf(newPlace), q, res)
-        }
+    // generate transitions for places in initial state (with no predecessors)
+    initialState.forEach { p ->
+        val newPlace = OccurrencePlace(p, setOf())
+        res.places.add(newPlace)
+        this.genTrans(setOf(newPlace), q, res)
+    }
 
+    /** maps final state to the smallest local configuration it belongs to */
     val hashTable = mutableMapOf<Set<Place>, MutableList<OccurrenceTransition>>()
     while (q.isNotEmpty()) {
         val t = q.poll()
         if (
 //            res.places.size >= placeLimit
-            isCutoffPoint(t, res, hashTable)
+            isCutoffPoint(t, res, hashTable, initialState.toSet())
         ) {
             continue
         }
