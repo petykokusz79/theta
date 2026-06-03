@@ -94,11 +94,9 @@ private fun isCutoffPoint(
     initialState: Set<Place>
 ): Boolean {
     val c = localConfig(t)
-    val s = finalState(c, res).let { fs ->
-        if (fs == initialState) {
-            return true
-        }
-        fs + t.trans.outgoingArcs.map(TPArc::getTarget)
+    val s = finalState(c, res) + t.trans.outgoingArcs.map(TPArc::getTarget)
+    if (s == initialState) {
+        return true
     }
     val l = hashTable[s]
     if (l == null) {
