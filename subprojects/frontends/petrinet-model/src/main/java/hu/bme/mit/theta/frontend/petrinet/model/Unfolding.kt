@@ -19,18 +19,14 @@ package hu.bme.mit.theta.frontend.petrinet.model
 import java.util.PriorityQueue
 import kotlin.collections.flatMap
 
-private fun predecessors(
-    s: Set<OccurrencePlace>
-): Set<OccurrenceTransition> {
+private fun predecessors(s: Set<OccurrencePlace>): Set<OccurrenceTransition> {
     return s
         .flatMap(OccurrencePlace::getPreds)
         .flatMap { localConfig(it) }
         .toSet()
 }
 
-private fun localConfig(
-    t: OccurrenceTransition
-): Set<OccurrenceTransition> {
+private fun localConfig(t: OccurrenceTransition): Set<OccurrenceTransition> {
     val s = mutableSetOf(t)
     while (s.addAll(s.flatMap { it.preds.flatMap(OccurrencePlace::getPreds) }));
     return s.toSet()
@@ -68,9 +64,8 @@ private fun PetriNet.genTrans(
 
     val minIdx = s.minOf { res.places.indexOf(it) }
     val notConcurrent = predecessors(s).flatMap(OccurrenceTransition::getPreds)
-    res.places.indices
-        .filter { it < minIdx }
-        .map { res.places[it] }
+    res.places
+        .take(minIdx)
         .filter { it.place !in s.map(OccurrencePlace::getPlace) }
         .filter { it !in notConcurrent }
         .forEach { p -> this.genTrans(HashSet(s).apply { add(p) }, q, res) }

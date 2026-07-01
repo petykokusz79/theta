@@ -78,11 +78,23 @@ public class PetriNetTest {
              tp(n2, 1, 2), tp(n2, 2, 3), tp(n2, 3, 3), tp(n2, 4, 1)
          ));
 
+         PetriNet n3 = pn(3, 2);
+         n3.getPlaces().getFirst().setInitialMarking(1);
+         n3.getPlaces().get(1).setInitialMarking(1);
+         n3.getPtArcs().addAll(List.of(
+             pt(n3, 1, 1), pt(n3, 2, 1), pt(n3, 3, 2)
+         ));
+         n3.getTpArcs().addAll(List.of(
+             tp(n3, 1, 3), tp(n3, 2, 1), tp(n3, 2, 2)
+         ));
+
         List<Tuple2<Graph, String>> graphs = List.of(
             Tuple2.of(n1.toGraph(), "n1"),
             Tuple2.of(UnfoldingKt.unfold(n1, 20).toGraph(), "n1u"),
             Tuple2.of(n2.toGraph(), "n2"),
-            Tuple2.of(UnfoldingKt.unfold(n2, 8).toGraph(), "n2u")
+            Tuple2.of(UnfoldingKt.unfold(n2, 8).toGraph(), "n2u"),
+            Tuple2.of(n3.toGraph(), "n3"),
+            Tuple2.of(UnfoldingKt.unfold(n3, 8).toGraph(), "n3u")
         );
         for (Tuple2<Graph, String> g : graphs) {
             GraphvizWriter.getInstance().writeFile(
