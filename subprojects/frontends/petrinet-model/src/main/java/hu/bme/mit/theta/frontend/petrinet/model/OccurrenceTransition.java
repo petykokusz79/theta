@@ -12,6 +12,12 @@ public class OccurrenceTransition extends Identified {
     private final Set<OccurrencePlace> preds;
 
     /**
+     * Indicates whether the occurrence transition is a cutoff point in the
+     * unfolding
+     */
+    private boolean isCutoffPoint = false;
+
+    /**
      * @param trans The corresponding transition in the original net
      * @param preds Immediate predecessor places in the unfolding
      */
@@ -32,5 +38,13 @@ public class OccurrenceTransition extends Identified {
     /** Immediate predecessor places in the unfolding */
     public Set<OccurrencePlace> getPreds() {
         return this.preds;
+    }
+
+    public boolean isCutoffPoint() {
+        return this.isCutoffPoint;
+    }
+
+    public void markAsCutoffPoint() {
+        this.isCutoffPoint = true;
     }
 }

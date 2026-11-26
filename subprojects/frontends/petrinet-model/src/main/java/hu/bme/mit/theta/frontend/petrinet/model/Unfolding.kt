@@ -130,6 +130,7 @@ fun PetriNet.unfold(placeLimit: Int): UnfoldedPetriNet {
 //            res.places.size >= placeLimit
             isCutoffPoint(t, res, hashTable, initialState.toSet())
         ) {
+            t.markAsCutoffPoint()
             continue
         }
         t.trans.outgoingArcs
@@ -142,4 +143,127 @@ fun PetriNet.unfold(placeLimit: Int): UnfoldedPetriNet {
     }
 
     return res
+}
+
+fun PetriNet.covering(state: Set<Place>): Boolean {
+    val t = Transition("t")
+    val newPTArcs = state.map { PTArc("", it, t) }.toSet()
+    t.incomingArcs += newPTArcs
+    this.transitions += t
+    this.ptArcs += newPTArcs
+    val res = unfold(0).transitions.any { it.trans == t }
+    this.transitions -= t
+    this.ptArcs -= newPTArcs
+    return res
+}
+
+fun PetriNet.deadPlaces(): Set<Place> {
+    val allPlaces = this.places
+        .filterNotNull()
+        .toSet()
+    val coveredPlaces = unfold(0)
+        .places
+        .map { it.place }
+        .toSet()
+    return allPlaces - coveredPlaces
+}
+
+fun PetriNet.deadTransitions(): Set<Transition> {
+    val allTransitions = this.transitions
+        .filterNotNull()
+        .toSet()
+    val coveredTransitions = unfold(0)
+        .transitions
+        .map { it.trans }
+        .toSet()
+    return allTransitions - coveredTransitions
+}
+
+fun conflicting(a: OccurrenceTransition, b: OccurrenceTransition): Boolean {
+    if (a in predecessors(b.preds) || b in predecessors(a.preds)) {
+        return false
+    }
+    val alc = localConfig(a)
+    val blc = localConfig(b)
+    if (alc.any { t1 ->
+            blc.any { t2 -> t1 !== t2 && t1.preds.any { it in t2.preds } }
+        }) { // forward conflict between transitions (common input place)
+        return true
+    }
+    return false
+}
+
+fun deadlockExists(
+    transitions: MutableCollection<OccurrenceTransition>,
+    cutoffPoints: MutableSet<OccurrenceTransition>,
+    Ts: MutableSet<OccurrenceTransition>
+): Boolean {
+    if (cutoffPoints.isEmpty()) {
+        return true
+    }
+    val spoilers = cutoffPoints
+        .map { cp ->
+            transitions.filter { conflicting(it, cp) }
+        }
+        .minBy { it.size }
+    if (spoilers.isEmpty()) { // no deadlock found if there are no spoilers
+        return false
+    }
+    spoilers.forEach { s ->
+        Ts += s
+        val conflicting = transitions
+            .filter { t ->
+                Ts.any { conflicting(it, t) }
+            }
+            .toSet()
+        transitions -= conflicting
+        cutoffPoints -= conflicting
+        if (deadlockExists(transitions, cutoffPoints, Ts)) {
+            return true
+        }
+        transitions += conflicting
+        cutoffPoints += conflicting
+        Ts -= s
+    }
+    return false
+}
+
+fun linearize(
+    transitions: MutableSet<OccurrenceTransition>
+): List<OccurrenceTransition> {
+    val res = mutableListOf<OccurrenceTransition>()
+    while (transitions.isNotEmpty()) {
+        res += transitions
+            .filter { t: OccurrenceTransition ->
+                t.preds.all { p: OccurrencePlace ->
+                    p.preds.isEmpty() || p.preds.any { it in res }
+                }
+            }
+            .also {
+                transitions.removeAll(it.toSet())
+            }
+    }
+    return res
+}
+
+fun PetriNet.deadlock(): List<Transition>? {
+    val unfolding = unfold(0)
+    val cutoffPoints = unfolding.transitions.filter { it.isCutoffPoint }.toMutableSet()
+    val Ts = mutableSetOf<OccurrenceTransition>()
+    if (!deadlockExists(unfolding.transitions, cutoffPoints, Ts)) {
+        return null
+    }
+    // deadlock found: return list
+    val candidates = HashSet<OccurrenceTransition>(
+        unfolding.transitions.filter { t ->
+            t !in Ts && Ts.none { conflicting(it, t) }
+        }
+    )
+    while (candidates.isNotEmpty()) {
+        val c = candidates.first()
+        candidates.remove(c)
+        Ts += c
+        candidates.removeAll { conflicting(it, c) }
+    }
+    return linearize(Ts).map { it.trans }
 }
