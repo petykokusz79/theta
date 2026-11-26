@@ -2,15 +2,21 @@ package hu.bme.mit.theta.frontend.petrinet.model;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
 import hu.bme.mit.theta.common.Tuple2;
+import hu.bme.mit.theta.frontend.petrinet.pnml.XMLPnmlToPetrinet;
 import org.junit.jupiter.api.Test;
 
 import hu.bme.mit.theta.common.visualization.Graph;
 import hu.bme.mit.theta.common.visualization.writer.GraphvizWriter;
+import org.xml.sax.SAXException;
+
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPathExpressionException;
 
 public class PetriNetTest {
     PetriNet pn(final String id, final int ps, final int ts) {
@@ -136,6 +142,19 @@ public class PetriNetTest {
             System.out.println("  deadlock: " + UnfoldingKt.deadlock(n));
             System.out.println("  dead places: " + UnfoldingKt.deadPlaces(n));
             System.out.println("  dead transitions: " + UnfoldingKt.deadTransitions(n));
+
+            try {
+                PetriNet petriNet = XMLPnmlToPetrinet.parse(
+                    "/home/peti/1_projects/uni/szakdoga/Echo/PT/echo-d2r9.pnml",
+                    ""
+                );
+                System.out.println(UnfoldingKt.deadPlaces(petriNet).isEmpty());
+            } catch (
+                ParserConfigurationException | IOException | SAXException |
+                XPathExpressionException e
+            ) {
+                throw new RuntimeException(e);
+            }
         }
     }
 }

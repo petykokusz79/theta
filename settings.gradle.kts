@@ -28,6 +28,7 @@ include(
     "frontends/c-frontend",
     "frontends/petrinet-model",
     "frontends/petrinet-analysis",
+    "frontends/petrinet-cli",
     "frontends/petrinet-xsts",
     "frontends/dve-frontend",
     "frontends/chc-frontend",
