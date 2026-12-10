@@ -67,14 +67,6 @@ public class PetriNetTest {
             tp(n1, 5, 6), tp(n1, 6, 1), tp(n1, 6, 2)
         ));
 
-//        PetriNet n2 = pn(4, 5);
-//        n2.getPlaces().get(0).setInitialMarking(1);
-//        n2.getPtArcs().addAll(List.of(
-//            pt(n2, 1, 1), pt(n2, 1, 2), pt(n2, 2, 3), pt(n2, 3, 4), pt(n2, 4, 5)
-//        ));
-//        n2.getTpArcs().addAll(List.of(
-//            tp(n2, 1, 2), tp(n2, 2, 3), tp(n2, 3, 4), tp(n2, 4, 4), tp(n2, 5, 1)
-//        ));
          PetriNet n2 = pn("n2", 3, 4);
          n2.getPlaces().getFirst().setInitialMarking(1);
          n2.getPtArcs().addAll(List.of(

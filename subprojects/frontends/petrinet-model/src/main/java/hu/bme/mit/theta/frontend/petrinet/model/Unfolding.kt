@@ -26,7 +26,7 @@ private fun predecessors(s: Set<OccurrencePlace>): Set<OccurrenceTransition> {
         .toSet()
 }
 
-private fun localConfig(t: OccurrenceTransition): Set<OccurrenceTransition> {
+fun localConfig(t: OccurrenceTransition): Set<OccurrenceTransition> {
     val s = mutableSetOf(t)
     while (s.addAll(s.flatMap { it.preds.flatMap(OccurrencePlace::getPreds) }));
     return s.toSet()
